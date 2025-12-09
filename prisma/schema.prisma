@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  name       String?
+  bio        String?
+  city       String?
+  avatar_url String?
+  is_admin   Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relations
+  events_organized Event[]           @relation("EventOrganizer")
+  event_attendees  EventAttendee[]
+  community_members CommunityMember[]
+  messages         Message[]
+
+  @@map("profiles")
+}
+
+model Community {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  category    String?
+  city        String?
+  created_by  String?
+  created_at  DateTime @default(now())
+
+  // Relations
+  events  Event[]
+  members CommunityMember[]
+
+  @@map("communities")
+}
+
+model CommunityMember {
+  id           String   @id @default(uuid())
+  community_id String
+  user_id      String
+  joined_at    DateTime @default(now())
+
+  // Relations
+  community Community @relation(fields: [community_id], references: [id], onDelete: Cascade)
+  user      Profile   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([community_id, user_id])
+  @@map("community_members")
+}
+
+model Event {
+  id            String   @id @default(uuid())
+  title         String
+  description   String?
+  date          DateTime
+  city          String
+  venue         String
+  max_attendees Int?
+  community_id  String?
+  organizer_id  String
+  created_at    DateTime @default(now())
+
+  // Relations
+  community Community?      @relation(fields: [community_id], references: [id], onDelete: SetNull)
+  organizer Profile         @relation("EventOrganizer", fields: [organizer_id], references: [id], onDelete: Cascade)
+  attendees EventAttendee[]
+
+  @@map("events")
+}
+
+model EventAttendee {
+  id       String   @id @default(uuid())
+  event_id String
+  user_id  String
+  rsvp_at  DateTime @default(now())
+
+  // Relations
+  event Event   @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  user  Profile @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([event_id, user_id])
+  @@map("event_attendees")
+}
+
+model Message {
+  id         String   @id @default(uuid())
+  content    String
+  user_id    String
+  created_at DateTime @default(now())
+
+  // Relations
+  user Profile @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
